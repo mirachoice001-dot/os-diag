@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>思考OSタイプ診断</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --accent: #dc2626;
+      --line-green: #06C755;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .quiz-container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+    .progress-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .question-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .option-btn {
+      width: 100%;
+      background: #f1f5f9;
+      border: 2px solid transparent;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .option-btn:active {
+      transform: scale(0.98);
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .result-box {
+      text-align: center;
+      display: none;
+    }
+    .result-type {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+    .shock-text {
+      background: #fef2f2;
+      border-left: 4px solid var(--accent);
+      padding: 16px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .shock-text strong {
+      color: var(--accent);
+    }
+    .line-btn {
+      display: inline-block;
+      width: 100%;
+      background-color: var(--line-green);
+      color: #fff;
+      font-weight: bold;
+      font-size: 1.1rem;
+      text-decoration: none;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.3);
+      transition: transform 0.2s;
+    }
+    .line-btn:active {
+      transform: scale(0.98);
+    }
+    .sub-note {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="quiz-container">
+  <div class="progress-bar" id="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  
+  <div id="quiz-screen">
+    <div class="question-title" id="question-text">質問を読み込んでいます...</div>
+    <div id="options-container"></div>
+  </div>
+
+  <div id="result-screen" class="result-box">
+    <div class="result-type" id="result-type"></div>
+    <div class="shock-text" id="result-desc"></div>
+    <!-- ↓ YOUR_LINE_URL を実際の公式LINE友だち追加URLに置き換えてください ↓ -->
+    <a href="https://lin.ee/UnokBAE" class="line-btn" id="line-link">
+      今すぐ「シールド発言集」を無料受取する
+    </a>
+    <p class="sub-note">※LINE登録後、自動で特典PDFが届きます</p>
+  </div>
+</div>
+
+<script>
+  // 診断データ
+  const quizData = [
+    {
+      q: "Q1. 職場で上司から理不尽な指示や言い方をされたとき、あなたの最初の反応は？",
+      options: [
+        { text: "「何か嫌なことでもあったのかな…」と上司の感情や背景を察しようとする", score: "target" },
+        { text: "波風を立てたくないので、心の中で耐えて「分かりました」と従ってしまう", score: "target" },
+        { text: "「それ、ルールや手順と違っていませんか？」と正しい筋道を確認したくなる", score: "target" },
+        { text: "「で、最終的にどうなればいいの？」と結論と成果だけを割り切って考える", score: "other" }
+      ]
+    },
+    {
+      q: "Q2. 自分が仕事をする中で、一番「報われる」と感じる瞬間は？",
+      options: [
+        { text: "誰も見ていないような陰の努力や、丁寧に進めたプロセスを評価されたとき", score: "target" },
+        { text: "職場の人間関係が良好で、チームの誰かから「助かった、ありがとう」と言われたとき", score: "target" },
+        { text: "突然のトラブルもなく、計画通り・マニュアル通りに無事1日が終わったとき", score: "target" },
+        { text: "明確な数字や実績が出て、周囲からぐうの音も出ない成果を示せたとき", score: "other" }
+      ]
+    },
+    {
+      q: "Q3. 職場環境で「もう限界だ…」と最も強烈なストレスを感じる瞬間は？",
+      options: [
+        { text: "周りの不機嫌にビクビクしたり、誰かを責めるような冷たい空気に耐え続けるとき", score: "target" },
+        { text: "指示がコロコロ変わり、明確なルールもない「行き当たりばったり」に振り回されるとき", score: "target" },
+        { text: "睡眠時間や休日を削って必死に頑張った過程を完全無視され、結果だけで裁かれたとき", score: "target" },
+        { text: "結論が出ない無駄な会議が続き、自分のペースで仕事を進められないとき", score: "other" }
+      ]
+    }
+  ];
+
+  let currentQ = 0;
+  let targetScore = 0;
+
+  function loadQuestion() {
+    const qData = quizData[currentQ];
+    document.getElementById("question-text").innerText = qData.q;
+    
+    // 進捗バーの更新
+    const progressPercent = ((currentQ + 1) / quizData.length) * 100;
+    document.getElementById("progress-fill").style.width = progressPercent + "%";
+
+    const optionsContainer = document.getElementById("options-container");
+    optionsContainer.innerHTML = "";
+
+    qData.options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerText = opt.text;
+      btn.onclick = () => selectOption(opt.score);
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function selectOption(scoreType) {
+    if (scoreType === "target") targetScore++;
+    currentQ++;
+
+    if (currentQ < quizData.length) {
+      loadQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    document.getElementById("progress-bar").style.display = "none";
+    document.getElementById("quiz-screen").style.display = "none";
+    const resultScreen = document.getElementById("result-screen");
+    resultScreen.style.display = "block";
+
+    const resultType = document.getElementById("result-type");
+    const resultDesc = document.getElementById("result-desc");
+
+    // 2点以上targetを選択した場合はターゲット層（共感・安定・プロセス重視）判定
+    if (targetScore >= 2) {
+      resultType.innerText = "診断結果：【共感・安定・プロセス重視】タイプ";
+      resultDesc.innerHTML = `
+        あなたの持つ「優しさ・誠実さ・真面目さ」は素晴らしい強みです。<br><br>
+        しかし悲しいかな、その優しさこそが<strong>理不尽なターゲットにされやすい最大の原因</strong>になっています。このOSのままでは、環境を変えてもまた同じ痛みを繰り返してしまいます。<br><br>
+        明日からの攻撃を無効化する<strong>『タイプ別：ターゲット無効化シールド発言集（PDF）』</strong>を公式LINEで今すぐ受け取ってください。
+      `;
+    } else {
+      resultType.innerText = "診断結果：【自己防衛・成果突破】タイプ";
+      resultDesc.innerHTML = `
+        あなたは理不尽な攻撃に強く、ターゲットにされにくい頼もしいOSの持ち主です。<br><br>
+        ただし、あなたの周りで人知れず胃を痛め、ターゲットにされている同僚や部下が困っていませんか？<br><br>
+        ぜひこの診断を教えてあげて、大切な人を救うきっかけにしてあげてください。
+      `;
+    }
+  }
+
+  // 初期ロード
+  loadQuestion();
+</script>
+</body>
+</html>
